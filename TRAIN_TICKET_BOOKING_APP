@@ -1,0 +1,187 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX 100
+
+void signup();
+int signin();
+void show_trains();
+void book_ticket();
+void cancel_ticket();
+void show_booking_details();
+
+int main() {
+    int choice;
+    while(1) {
+        printf("\n---- MENU ----\n");
+        printf("1. Sign Up\n");
+        printf("2. Sign In\n");
+        printf("3. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+
+        if(choice == 1)
+            signup();
+        else if(choice == 2) {
+            if(signin() == 1) {
+                char opt;
+                printf("\nLogin Successful!\n");
+
+                while(1) {
+                    printf("\n---- USER MENU ----\n");
+                    printf("R: Reserve Ticket\n");
+                    printf("C: Cancel Ticket\n");
+                    printf("T: Train List\n");
+                    printf("B: Booking Details\n");
+                    printf("Q: Quit\n");
+                    printf("Enter option: ");
+                    scanf(" %c", &opt);
+
+                    if(opt=='R' || opt=='r') book_ticket();
+                    else if(opt=='C' || opt=='c') cancel_ticket();
+                    else if(opt=='T' || opt=='t') show_trains();
+                    else if(opt=='B' || opt=='b') show_booking_details();
+                    else if(opt=='Q' || opt=='q') break;
+                }
+            }
+        }
+        else
+            break;
+    }
+    return 0;
+}
+
+
+// ----------------------- SIGNUP ------------------------
+void signup() {
+    FILE *fp = fopen("users.txt", "a+");
+    char user[50], pass[50], temp_u[50], temp_p[50];
+    int exists = 0;
+
+    printf("Enter username: ");
+    scanf("%s", user);
+    printf("Enter password: ");
+    scanf("%s", pass);
+
+    // Check if user exists
+    rewind(fp);
+    while(fscanf(fp, "%s %s", temp_u, temp_p) != EOF) {
+        if(strcmp(temp_u, user) == 0) {
+            exists = 1;
+            break;
+        }
+    }
+
+    if(exists)
+        printf("Username already exists!\n");
+    else {
+        fprintf(fp, "%s %s\n", user, pass);
+        printf("Signup successful!\n");
+    }
+
+    fclose(fp);
+}
+
+
+// ----------------------- SIGNIN ------------------------
+int signin() {
+    FILE *fp = fopen("users.txt", "r");
+    char user[50], pass[50], temp_u[50], temp_p[50];
+    int found = 0;
+
+    printf("Enter username: ");
+    scanf("%s", user);
+    printf("Enter password: ");
+    scanf("%s", pass);
+
+    while(fscanf(fp, "%s %s", temp_u, temp_p) != EOF) {
+        if(strcmp(temp_u, user)==0 && strcmp(temp_p, pass)==0) {
+            found = 1;
+            break;
+        }
+    }
+
+    fclose(fp);
+    return found;
+}
+
+
+// ----------------------- TRAIN LIST ---------------------
+void show_trains() {
+    FILE *fp = fopen("trains.txt", "r");
+    char line[100];
+    printf("\n--- Train List ---\n");
+
+    if(fp == NULL) {
+        printf("No trains file found!\n");
+        return;
+    }
+
+    while(fgets(line, sizeof(line), fp))
+        printf("%s", line);
+
+    fclose(fp);
+}
+
+
+// ----------------------- BOOK TICKET ---------------------
+void book_ticket() {
+    FILE *fp = fopen("bookings.txt", "a");
+    int train_no, seat;
+    char name[50];
+
+    printf("Enter train number: ");
+    scanf("%d", &train_no);
+    printf("Enter seat number: ");
+    scanf("%d", &seat);
+    printf("Enter passenger name: ");
+    scanf("%s", name);
+
+    fprintf(fp, "%d %d %s\n", train_no, seat, name);
+    printf("Ticket booked!\n");
+
+    fclose(fp);
+}
+
+
+// ----------------------- CANCEL TICKET ---------------------
+void cancel_ticket() {
+    FILE *fp = fopen("bookings.txt", "r");
+    FILE *temp = fopen("temp.txt", "w");
+
+    int train, seat, t, s;
+    char name[50], n[50];
+
+    printf("Enter train number: ");
+    scanf("%d", &train);
+    printf("Enter seat number: ");
+    scanf("%d", &seat);
+
+    while(fscanf(fp, "%d %d %s", &t, &s, n) != EOF) {
+        if(!(t == train && s == seat))
+            fprintf(temp, "%d %d %s\n", t, s, n);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    remove("bookings.txt");
+    rename("temp.txt", "bookings.txt");
+
+    printf("Ticket cancelled!\n");
+}
+
+
+// ------------------- BOOKING DETAILS ------------------------
+void show_booking_details() {
+    FILE *fp = fopen("bookings.txt", "r");
+    int t, s;
+    char name[50];
+
+    printf("\n--- Bookings ---\n");
+
+    while(fscanf(fp, "%d %d %s", &t, &s, name) != EOF)
+        printf("Train: %d | Seat: %d | Name: %s\n", t, s, name);
+
+    fclose(fp);
+}
